@@ -1,0 +1,873 @@
+# 🚀 Hệ thống Quản lý Hợp đồng Công với Ethereum Blockchain
+
+Hệ thống quản lý hợp đồng công tích hợp Ethereum Blockchain (Sepolia Testnet) với **User Wallet Signing** - người dùng ký transaction trực tiếp qua MetaMask để đảm bảo tính minh bạch, bất biến và có thể kiểm chứng.
+
+## 📋 Mục lục
+
+- [Tổng quan](#-tổng-quan)
+- [Công nghệ sử dụng](#-công-nghệ-sử-dụng)
+- [Kiến trúc Blockchain](#-kiến-trúc-blockchain)
+- [Cấu trúc dự án](#-cấu-trúc-dự-án)
+- [Yêu cầu hệ thống](#-yêu-cầu-hệ-thống)
+- [Cài đặt nhanh](#-cài-đặt-nhanh)
+- [Hướng dẫn chi tiết](#-hướng-dẫn-chi-tiết)
+- [Chạy dự án](#-chạy-dự-án)
+- [Tính năng](#-tính-năng)
+- [User Wallet Signing](#-user-wallet-signing)
+- [API Documentation](#-api-documentation)
+- [Troubleshooting](#-troubleshooting)
+- [Bảo mật](#-bảo-mật)
+- [Scripts hữu ích](#-scripts-hữu-ích)
+
+---
+
+## 🎯 Tổng quan
+
+Dự án bao gồm 3 phần chính:
+
+1. **Frontend** - React 18.2 application với Material-UI
+2. **Backend** - Node.js/Express API server với MongoDB
+3. **Blockchain** - Ethereum Smart Contract trên Sepolia Testnet
+
+### ⭐ Điểm nổi bật:
+
+- ✅ **User Wallet Signing** - Người dùng ký transaction trực tiếp qua MetaMask
+- ✅ **Gasless cho Admin** - Chỉ cần gas khi approve/reject
+- ✅ **Multi-Approval Workflow** - Phê duyệt 2 cấp với blockchain tracking
+- ✅ **MetaMask Activity Integration** - Xem tất cả transactions trong ví
+- ✅ **Authorization System** - Admin có thể authorize thêm wallet addresses
+- ✅ **Smart Contract Verification** - Contract đã verify trên Etherscan
+- ✅ **Immutable Audit Trail** - Lịch sử thay đổi không thể xóa trên blockchain
+
+### Tính năng chính:
+
+- 📝 Quản lý hợp đồng công (CRUD) với blockchain recording
+- 👷 Quản lý nhà thầu và thông tin liên quan
+- ✅ Phê duyệt hợp đồng 2 cấp (Manager & Admin)
+- 📊 Dashboard và báo cáo thống kê
+- 🔍 Audit trail chi tiết với blockchain verification
+- 🔗 **Blockchain integration** - Mỗi hợp đồng ghi lên Ethereum
+- 🦊 **MetaMask integration** - Popup confirmation cho mọi transaction
+- 📈 **Transaction tracking** - Xem chi tiết trên Etherscan
+
+---
+
+## 🛠️ Công nghệ sử dụng
+
+### Frontend:
+
+- **React** 18.2.0 - UI framework
+- **Material-UI** 5.14 - Component library
+- **React Router** 6.20 - Routing
+- **React Query** 3.39 - Data fetching & caching
+- **Ethers.js** 6.15 - Ethereum library cho user wallet signing
+- **Formik** & **Yup** - Form validation
+- **React Hot Toast** - Notifications
+- **Recharts** - Data visualization
+- **i18next** - Internationalization (VI/EN)
+
+### Backend:
+
+- **Node.js** & **Express** 4.18 - Server framework
+- **MongoDB** & **Mongoose** 8.0 - Database
+- **JWT** - Authentication & Authorization
+- **Ethers.js** 6.10 - Blockchain integration (backup)
+- **Bcrypt.js** - Password hashing
+- **Joi** - Request validation
+- **Multer** - File upload handling
+- **Winston** & **Morgan** - Logging
+- **Helmet** - Security headers
+- **Express Rate Limit** - API protection
+- **Nodemailer** - Email notifications
+
+### Blockchain:
+
+- **Solidity** 0.8.20 - Smart contract language
+- **Hardhat** 2.19 - Development environment
+- **OpenZeppelin** 5.0 - Secure contract libraries
+- **Ethereum Sepolia Testnet** - Test network
+- **Alchemy** - RPC provider
+- **Etherscan** - Block explorer
+
+---
+
+## ⛓️ Kiến trúc Blockchain
+
+### 🎯 User Wallet Signing Architecture
+
+Khác với hệ thống truyền thống sử dụng backend wallet, hệ thống này sử dụng **User Wallet Signing**:
+
+```
+┌─────────────┐     ┌──────────────┐     ┌─────────────┐
+│   Browser   │────▶│   MetaMask   │────▶│  Ethereum   │
+│   (React)   │◀────│   Wallet     │◀────│  Network    │
+└─────────────┘     └──────────────┘     └─────────────┘
+       │                    │                     │
+       │               User signs                 │
+       │               transaction                │
+       │                    │                     │
+       ▼                    ▼                     ▼
+  Frontend          MetaMask Popup        Sepolia Testnet
+  - Prepare tx      - Show details        - Execute tx
+  - Call service    - User confirm        - Record on chain
+  - Handle result   - Pay gas fee         - Return tx hash
+```
+
+### � Key Differences vs Backend Signing:
+
+| Feature                      | Backend Signing ❌    | User Wallet Signing ✅           |
+| ---------------------------- | --------------------- | -------------------------------- |
+| **Gas Payer**                | Backend wallet        | User wallet (transparent)        |
+| **MetaMask Popup**           | No                    | Yes (every transaction)          |
+| **MetaMask Activity**        | Not visible           | Fully visible                    |
+| **Transaction Control**      | Backend controls      | User controls                    |
+| **Transparency**             | Low (hidden)          | High (user sees everything)      |
+| **Security**                 | Backend key exposure  | User controls private key        |
+| **Audit Trail**              | Backend only          | User wallet + blockchain         |
+| **Multi-user approval flow** | Easy                  | Requires authorization system ✅ |
+
+### 📊 Flow diagram:
+
+### 📊 Flow diagram:
+
+**1. Tạo Hợp Đồng (Create Contract):**
+```
+User → Fill Form → Click Submit
+  ↓
+MetaMask Popup (User signs & pays gas)
+  ↓
+Transaction → Sepolia Network
+  ↓
+Save to MongoDB with tx hash
+  ↓
+Visible in MetaMask Activity ✅
+```
+
+**2. Phê Duyệt 2 Cấp (Two-Level Approval):**
+```
+Manager Approval #1:
+  → Save to MongoDB only (no blockchain)
+  → No MetaMask popup
+  → Fast response
+
+Admin Approval #2:
+  → MetaMask popup appears
+  → User signs transaction
+  → Contract status: pending → approved
+  → Transaction visible in Activity ✅
+```
+
+### 🏗️ Smart Contract Details:
+
+- **Contract Address**: `0xa6315fC859Bc66C7D8269eE4FA2a3e7ada2ae39f`
+- **Network**: Sepolia Testnet (Chain ID: 11155111)
+- **Verified on Etherscan**: ✅ Yes
+- **Owner**: Backend wallet (authorized)
+- **Authorization**: Multi-user support via `authorizeUser()` function
+
+**Key Functions:**
+- `createContract()` - Create new contract (authorized users)
+- `updateContract()` - Update existing contract (authorized users)
+- `approveContract()` - Approve contract (authorized users)
+- `rejectContract()` - Reject contract (authorized users)
+- `authorizeUser()` - Add/remove authorized addresses (owner only)
+- `getContract()` - Read contract data (public)
+
+---
+
+## 📁 Cấu trúc dự án
+
+```
+QuanLyHopDongCong/
+├── backend/                      # Node.js Backend API
+│   ├── models/                   # MongoDB Schemas
+│   │   ├── Contract.js           # Contract model
+│   │   ├── Contractor.js         # Contractor model
+│   │   ├── User.js               # User & authentication
+│   │   ├── AuditLog.js           # Audit trail
+│   │   └── SystemSettings.js     # System configuration
+│   ├── routes/                   # API Endpoints
+│   │   ├── auth.js               # Authentication
+│   │   ├── contracts.js          # Contract CRUD
+│   │   ├── contractors.js        # Contractor management
+│   │   ├── users.js              # User management
+│   │   ├── reports.js            # Statistics & reports
+│   │   ├── audit.js              # Audit logs
+│   │   └── settings.js           # System settings
+│   ├── services/                 # Business Logic
+│   │   ├── blockchainService.js  # Backend blockchain (backup)
+│   │   └── emailService.js       # Email notifications
+│   ├── middleware/               # Express Middleware
+│   │   ├── auth.js               # JWT verification
+│   │   └── validation.js         # Request validation
+│   ├── blockchain/               # Contract ABIs
+│   │   └── ContractManager.json  # Smart contract ABI
+│   ├── uploads/                  # File storage
+│   │   └── avatars/              # User avatars
+│   ├── config.env                # Environment variables ⚠️
+│   ├── config.env.example        # Example config
+│   ├── server.js                 # Application entry point
+│   ├── package.json              # Dependencies
+│   ├── seed-all.js               # Database seeding
+│   └── clear-all.js              # Database cleanup
+│
+├── frontend/                     # React Frontend Application
+│   ├── public/
+│   │   ├── index.html            # HTML template
+│   │   └── locales/              # i18n translations
+│   │       ├── en/               # English
+│   │       └── vi/               # Vietnamese
+│   ├── src/
+│   │   ├── components/           # Reusable Components
+│   │   │   ├── Common/           # Shared components
+│   │   │   │   ├── LoadingSpinner.js
+│   │   │   │   └── BlockchainProgressNotification.js
+│   │   │   ├── Layout/           # Layout components
+│   │   │   │   └── Layout.js     # Main layout with sidebar
+│   │   │   └── Blockchain/       # Blockchain components
+│   │   │       ├── BlockchainInfo.js    # Contract info
+│   │   │       └── WalletConnect.js     # Wallet connection
+│   │   ├── contexts/             # React Contexts
+│   │   │   ├── AuthContext.js    # Authentication state
+│   │   │   ├── BlockchainContext.js    # Wallet connection
+│   │   │   └── SettingsContext.js      # App settings
+│   │   ├── pages/                # Page Components
+│   │   │   ├── Auth/
+│   │   │   │   └── Login.js      # Login page
+│   │   │   ├── Dashboard/
+│   │   │   │   └── Dashboard.js  # Main dashboard
+│   │   │   ├── Contracts/
+│   │   │   │   ├── Contracts.js          # List contracts
+│   │   │   │   ├── CreateContract.js     # Create (MetaMask ✅)
+│   │   │   │   ├── EditContract.js       # Edit (MetaMask ✅)
+│   │   │   │   └── ContractDetail.js     # View details
+│   │   │   ├── Contractors/
+│   │   │   │   ├── Contractors.js        # List contractors
+│   │   │   │   ├── CreateContractor.js   # Create contractor
+│   │   │   │   └── ContractorDetail.js   # View details
+│   │   │   ├── Approval/
+│   │   │   │   └── Approval.js   # Approve/Reject (MetaMask ✅)
+│   │   │   ├── Users/
+│   │   │   │   └── Users.js      # User management
+│   │   │   ├── Reports/
+│   │   │   │   └── Reports.js    # Reports & statistics
+│   │   │   ├── Audit/
+│   │   │   │   └── Audit.js      # Audit trail
+│   │   │   ├── Security/
+│   │   │   │   └── Security.js   # Security settings
+│   │   │   └── Profile/
+│   │   │       └── Profile.js    # User profile
+│   │   ├── services/             # API & Blockchain Services
+│   │   │   ├── api.js            # Axios API client
+│   │   │   ├── userBlockchainService.js  # 🔑 User wallet signing
+│   │   │   └── ContractManager.json      # Contract ABI
+│   │   ├── App.js                # Main App component
+│   │   ├── index.js              # React entry point
+│   │   ├── theme.js              # MUI theme config
+│   │   └── i18n.js               # i18next config
+│   └── package.json              # Frontend dependencies
+│
+├── blockchain/                   # Ethereum Smart Contracts
+│   ├── contracts/
+│   │   └── ContractManager.sol   # Main smart contract
+│   ├── scripts/
+│   │   ├── deploy.js             # Deployment script
+│   │   ├── check-balance.js      # Check wallet balance
+│   │   └── authorize-user.js     # 🔑 Authorize wallet addresses
+│   ├── test/
+│   │   └── ContractManager.test.js    # Contract tests
+│   ├── abi/                      # Compiled contract ABIs
+│   │   └── ContractManager.json  # Latest ABI
+│   ├── deployments/              # Deployment records
+│   │   └── sepolia_*.json        # Deployment history
+│   ├── artifacts/                # Hardhat compilation output
+│   ├── hardhat.config.js         # Hardhat configuration
+│   └── package.json              # Blockchain dependencies
+│
+├── docs/                         # Documentation
+│   ├── README_BLOCKCHAIN.md      # Blockchain docs
+│   ├── BLOCKCHAIN_SETUP.md       # Setup guide
+│   ├── QUICK_START.md            # Quick start guide
+│   ├── EMAIL_SETUP_GUIDE.md      # Email config
+│   └── BEGINNER_GUIDE.md         # Beginner guide
+│
+├── scripts/                      # Utility scripts
+│   ├── start-all.bat             # Start backend + frontend
+│   ├── stop-all.bat              # Stop all processes
+│   └── setup-blockchain.bat      # Blockchain setup
+│
+└── README.md                     # This file
+```
+
+---
+
+## 💻 Yêu cầu hệ thống
+
+### Phần mềm bắt buộc:
+
+- **Node.js**: >= 16.x (Khuyến nghị 18.x)
+- **npm**: >= 8.x
+- **MongoDB**: Local hoặc MongoDB Atlas (Cloud)
+- **Git**: Version control
+- **MetaMask**: Browser extension (Chrome/Brave/Firefox) **⚠️ BẮT BUỘC**
+
+### Tài khoản cần có:
+
+1. **MongoDB Atlas** (miễn phí):
+   - Đăng ký tại: https://www.mongodb.com/cloud/atlas/register
+   - Tạo cluster (M0 Free tier)
+   - Lấy connection string
+
+2. **Alchemy** (miễn phí):
+   - Đăng ký tại: https://www.alchemy.com/
+   - Tạo app cho Sepolia network
+   - Lấy API key và RPC URL
+
+3. **MetaMask Wallet**:
+   - Cài extension: https://metamask.io/download/
+   - Tạo hoặc import wallet
+   - **Lấy Sepolia ETH** từ faucet (miễn phí)
+
+### Sepolia Test ETH (Miễn phí):
+
+Cần ~0.1 Sepolia ETH để test. Lấy từ các faucet sau:
+
+- 🚰 Alchemy Faucet: https://www.alchemy.com/faucets/ethereum-sepolia
+- 🚰 Sepolia Faucet: https://sepoliafaucet.com/
+- 🚰 PoW Faucet: https://sepolia-faucet.pk910.de/
+
+---
+
+## 🚀 Cài đặt nhanh
+
+### ⚡ Quick Start (5 phút):
+
+```bash
+# 1. Clone repository
+git clone https://github.com/linhnguyen0702/QuanLyHopDongCongBlockchain.git
+cd QuanLyHopDongCong
+
+# 2. Setup Backend
+cd backend
+npm install
+copy config.env.example config.env
+# ⚠️ Sửa config.env với thông tin của bạn
+npm run seed
+
+# 3. Setup Frontend (terminal mới)
+cd ../frontend
+npm install
+
+# 4. Start All (terminal 1: backend, terminal 2: frontend)
+# Backend:
+cd backend && npm run dev
+# Frontend (terminal mới):
+cd frontend && npm start
+
+# 5. Truy cập: http://localhost:3000
+# Login: admin@gov.vn / admin123
+```
+
+---
+
+## 📖 Hướng dẫn chi tiết
+│   ├── contracts/
+│   │   └── ContractManager.sol   # Smart contract
+│   ├── scripts/
+│   │   ├── deploy.js             # Deploy script
+│   │   └── check-balance.js
+│   ├── test/
+│   │   └── ContractManager.test.js
+│   ├── abi/                      # Compiled ABIs
+│   ├── hardhat.config.js
+│   └── package.json
+│
+├── README.md                     # This file
+├── README_BLOCKCHAIN.md          # Blockchain docs
+└── BLOCKCHAIN_SETUP.md          # Setup guide
+```
+
+---
+
+## 💻 Yêu cầu hệ thống
+
+### Phần mềm:
+
+- **Node.js**: >= 16.x
+- **npm**: >= 8.x (hoặc yarn)
+- **MongoDB**: Local hoặc MongoDB Atlas
+- **Git**: Để clone repository
+- **MetaMask**: Browser extension
+
+### Tài khoản cần có:
+
+- MongoDB Atlas account (miễn phí)
+- Alchemy account (để RPC URL)
+- MetaMask wallet với Sepolia ETH
+
+---
+
+## 🚀 Cài đặt và Chạy dự án
+
+### Lần đầu tiên (First Time Setup):
+
+#### 1️⃣ Clone Repository
+
+```bash
+git clone https://github.com/linhnguyen0702/QuanLyHopDongCongBlockchain.git
+cd QuanLyHopDongCong
+```
+
+#### 2️⃣ Cài đặt Backend
+
+```bash
+cd backend
+npm install
+```
+
+**Tạo file `config.env`:**
+
+```bash
+copy config.env.example config.env
+```
+
+**Cập nhật `config.env`:**
+
+```env
+PORT=5000
+NODE_ENV=development
+
+JWT_SECRET=your-super-secret-jwt-key-here
+JWT_EXPIRE=7d
+
+# MongoDB (sử dụng MongoDB Atlas hoặc local)
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database_name
+
+# Blockchain
+BLOCKCHAIN_ENABLED=true
+BLOCKCHAIN_NETWORK=sepolia
+BLOCKCHAIN_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_API_KEY
+BLOCKCHAIN_CONTRACT_ADDRESS=0x73fdfbb38c4a6a652306c898a99613df79624353
+BLOCKCHAIN_PRIVATE_KEY=your_private_key_without_0x
+```
+
+**Seed dữ liệu mẫu:**
+
+```bash
+npm run seed
+```
+
+#### 3️⃣ Cài đặt Frontend
+
+```bash
+cd ../frontend
+npm install
+```
+
+#### 4️⃣ Blockchain Module (KHÔNG CẦN CHẠY)
+
+⚠️ **LƯU Ý**: Smart contract đã được deploy lên Sepolia rồi!
+
+- ✅ Contract address: `0x73fdfbb38c4a6a652306c898a99613df79624353`
+- ✅ Bạn KHÔNG CẦN chạy `blockchain/` module
+- ✅ Chỉ cần cấu hình `BLOCKCHAIN_CONTRACT_ADDRESS` trong `config.env`
+
+**Chỉ cài đặt nếu muốn deploy contract mới:**
+
+```bash
+cd ../blockchain
+npm install
+# Xem BLOCKCHAIN_SETUP.md để biết chi tiết
+```
+
+---
+
+### 🔄 Chạy dự án (Mỗi lần sau):
+
+**Chỉ cần mở 2 terminals:**
+
+#### ⚡ Cách nhanh nhất:
+
+```bash
+# Double-click vào file:
+start-all.bat
+```
+
+#### 🔧 Hoặc chạy thủ công:
+
+**Terminal 1️⃣: Backend**
+
+```bash
+cd backend
+npm run dev
+```
+
+**✅ Chờ đến khi thấy:**
+
+```
+🚀 Server running on port 5000
+✅ MongoDB connected successfully
+✅ Blockchain service initialized successfully
+```
+
+**Terminal 2️⃣: Frontend**
+
+```bash
+cd frontend
+npm start
+```
+
+**✅ Chờ đến khi thấy:**
+
+```
+Compiled successfully!
+Local: http://localhost:3000
+```
+
+⚠️ **LƯU Ý**: KHÔNG CẦN chạy `blockchain/` module vì smart contract đã được deploy lên Sepolia rồi!
+
+---
+
+## 📱 Truy cập ứng dụng
+
+### Frontend:
+
+```
+http://localhost:3000
+```
+
+**Tài khoản mặc định:**
+
+- **Admin**: admin@example.com / /password123
+- **Manager**: `manager@gov.vn` / `manager123`
+- **Employee**: `user@gov.vn` / `user123`
+
+### Backend API:
+
+```
+http://localhost:5000/api
+```
+
+### Blockchain Explorer:
+
+```
+https://sepolia.etherscan.io/address/0x73fdfbb38c4a6a652306c898a99613df79624353
+```
+
+---
+
+## 🎨 Tính năng
+
+### 1. Quản lý Hợp đồng
+
+- Tạo, sửa, xóa hợp đồng
+- Tìm kiếm và lọc
+- Phân loại theo trạng thái
+- Upload tài liệu đính kèm
+- **Ghi lên blockchain tự động**
+
+### 2. Blockchain Integration
+
+- ✅ Mỗi hợp đồng được ghi lên Ethereum Sepolia
+- ✅ Transaction hash có thể xem trên Etherscan
+- ✅ Không thể sửa đổi sau khi ghi
+- ✅ Lịch sử thay đổi bất biến
+
+### 3. MetaMask Integration
+
+- Kết nối ví MetaMask
+- Hiển thị địa chỉ và balance
+- Tự động phát hiện network sai
+- Switch sang Sepolia tự động
+
+### 4. Phê duyệt Hợp đồng
+
+- Workflow phê duyệt
+- Lịch sử phê duyệt
+- Ghi lên blockchain khi approve
+
+### 5. Báo cáo & Thống kê
+
+- Dashboard tổng quan
+- Biểu đồ thống kê
+- Export báo cáo
+
+### 6. Audit Trail
+
+- Lưu lại mọi thay đổi
+- Xem lịch sử chi tiết
+- Không thể xóa logs
+
+---
+
+## 🔗 Blockchain Integration
+
+### Smart Contract Address (Sepolia):
+
+```
+0x73fdfbb38c4a6a652306c898a99613df79624353
+```
+
+### Cách hoạt động:
+
+1. **Tạo hợp đồng mới:**
+
+   - Lưu vào MongoDB
+   - Trả response cho frontend ngay (< 1s)
+   - Ghi lên blockchain ở background (15-30s)
+   - Update transaction hash sau khi confirm
+
+2. **Xem trên Etherscan:**
+
+   - Click vào transaction hash trong chi tiết hợp đồng
+   - Hoặc truy cập: `https://sepolia.etherscan.io/tx/{transaction_hash}`
+
+3. **Lấy Sepolia ETH (cho testing):**
+   - https://www.alchemy.com/faucets/ethereum-sepolia
+   - https://sepoliafaucet.com/
+   - https://sepolia-faucet.pk910.de/
+
+### MetaMask Setup:
+
+1. **Cài đặt MetaMask:** https://metamask.io/download/
+2. **Thêm Sepolia Network:**
+   - Network Name: `Sepolia Test Network`
+   - RPC URL: `https://sepolia.infura.io/v3/`
+   - Chain ID: `11155111`
+   - Currency: `ETH`
+   - Explorer: `https://sepolia.etherscan.io`
+3. **Lấy test ETH** từ faucet (link ở trên)
+4. **Kết nối wallet** trên trang web
+
+---
+
+## 📚 API Documentation
+
+### Base URL:
+
+```
+http://localhost:5000/api
+```
+
+### Authentication:
+
+Thêm header:
+
+```
+Authorization: Bearer {jwt_token}
+```
+
+### Main Endpoints:
+
+#### Auth:
+
+- `POST /auth/login` - Login
+- `GET /auth/profile` - Get profile
+
+#### Contracts:
+
+- `GET /contracts` - List contracts
+- `GET /contracts/:id` - Get contract detail
+- `POST /contracts` - Create contract (→ ghi blockchain)
+- `PUT /contracts/:id` - Update contract (→ ghi blockchain)
+- `DELETE /contracts/:id` - Delete contract
+
+#### Contractors:
+
+- `GET /contractors` - List contractors
+- `POST /contractors` - Create contractor
+
+#### Users:
+
+- `GET /users` - List users
+- `POST /users` - Create user
+
+#### Reports:
+
+- `GET /reports/overview` - Dashboard stats
+- `GET /reports/contracts-by-status` - Statistics
+
+---
+
+## 🔧 Troubleshooting
+
+### Backend không chạy được:
+
+**Lỗi: MongoDB connection failed**
+
+```bash
+# Kiểm tra MongoDB URI trong config.env
+# Đảm bảo MongoDB đang chạy (nếu dùng local)
+# Hoặc kiểm tra connection string của MongoDB Atlas
+```
+
+**Lỗi: Port 5000 already in use**
+
+```bash
+# Tìm và kill process đang dùng port 5000
+netstat -ano | findstr :5000
+taskkill /PID <PID> /F
+
+# Hoặc đổi PORT trong config.env
+PORT=5001
+```
+
+### Frontend không chạy được:
+
+**Lỗi: Port 3000 already in use**
+
+```bash
+# Kill process hoặc chọn port khác khi được hỏi
+Would you like to run the app on another port instead? (Y/n)
+# Chọn Y
+```
+
+### Blockchain không hoạt động:
+
+**Lỗi: Blockchain service initialization failed**
+
+```bash
+# Kiểm tra config.env:
+# 1. BLOCKCHAIN_RPC_URL đúng chưa?
+# 2. BLOCKCHAIN_CONTRACT_ADDRESS đúng chưa?
+# 3. BLOCKCHAIN_PRIVATE_KEY đúng chưa?
+
+# Restart backend sau khi sửa
+```
+
+**Lỗi: Transaction timeout**
+
+```bash
+# Bình thường! Transaction blockchain mất 15-30 giây
+# Hệ thống đã được config để:
+# - Trả response ngay
+# - Ghi blockchain ở background
+# - Refresh trang sau 30s để thấy transaction hash
+```
+
+**Không có ETH trong Sepolia:**
+
+```bash
+# Lấy test ETH từ faucet:
+# 1. Copy địa chỉ ví từ MetaMask
+# 2. Vào: https://www.alchemy.com/faucets/ethereum-sepolia
+# 3. Paste địa chỉ và request ETH
+# 4. Đợi 1-2 phút
+```
+
+---
+
+## 🔐 Bảo mật
+
+### ⚠️ QUAN TRỌNG:
+
+1. **KHÔNG commit `config.env`** lên Git
+2. **KHÔNG share private key** của ví
+3. **KHÔNG dùng private key có tiền thật** cho testing
+4. **JWT_SECRET** phải là chuỗi random mạnh
+
+### Best Practices:
+
+- Đổi password mặc định sau khi deploy
+- Sử dụng HTTPS trong production
+- Rate limiting đã được enable
+- Input validation đã được implement
+
+---
+
+## 📝 Scripts hữu ích
+
+### Backend:
+
+```bash
+npm run dev         # Chạy development mode
+npm start          # Chạy production mode
+npm run seed       # Seed dữ liệu mẫu
+npm run clear      # Xóa toàn bộ database
+```
+
+### Frontend:
+
+```bash
+npm start          # Chạy development
+npm run build      # Build production
+npm test           # Chạy tests
+```
+
+### Blockchain:
+
+```bash
+npx hardhat compile              # Compile contracts
+npx hardhat test                 # Run tests
+npx hardhat node                 # Start local node
+npx hardhat run scripts/deploy.js --network sepolia  # Deploy
+```
+
+---
+
+## 📞 Liên hệ & Hỗ trợ
+
+- **GitHub**: https://github.com/linhnguyen0702/QuanLyHopDongCongBlockchain
+- **Issues**: https://github.com/linhnguyen0702/QuanLyHopDongCongBlockchain/issues
+
+---
+
+## 📄 License
+
+MIT License - Xem file `LICENSE` để biết thêm chi tiết.
+
+---
+
+## 🎉 Bắt đầu nhanh (Quick Start)
+
+```bash
+# Clone repository
+git clone https://github.com/linhnguyen0702/QuanLyHopDongCongBlockchain.git
+cd QuanLyHopDongCong
+
+# Setup Backend
+cd backend
+npm install
+copy config.env.example config.env
+# Cập nhật config.env với thông tin của bạn
+npm run seed
+npm run dev
+
+# Setup Frontend (terminal mới)
+cd frontend
+npm install
+npm start
+
+# Truy cập: http://localhost:3000
+# Login: admin@gov.vn / admin123
+```
+
+---
+
+## 🌟 Tính năng nổi bật
+
+### ⛓️ Blockchain Integration:
+
+- Mỗi hợp đồng được ghi lên Ethereum Sepolia
+- Transaction không thể thay đổi sau khi confirm
+- Có thể verify trên Etherscan
+- Tự động sync ở background (không làm chậm UX)
+
+### 🔒 Bảo mật:
+
+- JWT authentication
+- Role-based access control (Admin, Manager, Employee)
+- Password hashing with bcrypt
+- Input validation
+- Rate limiting
+
+### 📊 Dashboard & Reports:
+
+- Tổng quan hợp đồng
+- Biểu đồ thống kê
+- Filter và search nâng cao
+- Export data
+
+---
+
+**✨ Chúc bạn phát triển thành công! ✨**
